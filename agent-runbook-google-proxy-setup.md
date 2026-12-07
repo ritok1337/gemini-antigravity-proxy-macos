@@ -1,6 +1,6 @@
-# Runbook для AI-агента: настройка Gemini.app и Antigravity через прокси на macOS
+# Runbook для AI-агента: настройка Gemini и Antigravity через прокси (macOS + Windows)
 
-Документ для автономного агента (Kimi/Claude/др.), которому пользователь поручил повторить эту настройку. Содержит команды, подводные камни и критерии проверки. Написан по факту успешной настройки (декабрь 2026, macOS, ProxyBridge, Gemini.app, Antigravity v2.38.0).
+Документ для автономного агента (Kimi/Claude/др.), которому пользователь поручил повторить эту настройку. Содержит команды, подводные камни и критерии проверки. macOS-часть написана по факту успешной настройки (декабрь 2026, ProxyBridge, Gemini.app, Antigravity v2.38.0); Windows-часть — по аналогии (Proxifier + брандмауэр), на живой машине не прогонялась — проверяй имена exe и пути по факту.
 
 ## Цель
 
@@ -91,3 +91,27 @@
 - Не пытаться чинить «Antigravity не запускается» переустановкой — сначала проверь `ELECTRON_RUN_AS_NODE` в своей среде (п.1).
 - Не убивать `agy`/`language_server` без нужды: Gemini.app и Antigravity несут свои копии этих бинарей, конфликт синглтона не подтверждён.
 - Не хранить пароли прокси в открытом виде в ответах пользователю — они уже в его ProxyBridge.
+
+---
+
+# Windows-вариант (runbook)
+
+Та же задача на Windows 10/11. Отличия от macOS: ProxyBridge нет → используем **Proxifier** (или open-source **ProxiFyre**); UDP-блок → **брандмауэр Windows**; hosts не нужен → у Proxifier есть «Resolve hostnames through proxy». Подробная инструкция для людей — в `Windows-Gemini-Antigravity-через-прокси-инструкция.md` рядом.
+
+## Инварианты (Windows)
+
+1. Прокси живой и чистый — те же проверки (`curl.exe -x socks5h://...` в PowerShell; proxycheck.io, risk ≈ 0). Грязный IP → стоп.
+2. Proxifier: SOCKS5 в Proxy Servers (Check = OK); Name Resolution → **Resolve hostnames through proxy**; Proxification Rules: localhost→Direct, Antigravity-exe→прокси, Gemini-exe→прокси, msedgewebview2 (только гуглодомены, 80/443)→прокси, Default→**Direct**.
+3. Брандмауэр: 3 outbound-правила Block UDP для `Antigravity.exe`, `language_server.exe`, `Gemini.exe` (проверка: `Get-NetFirewallRule -DisplayName "*UDP block*"` → Enabled=True).
+4. Проверка: в окне Proxifier → Connections у целевых exe в колонке Rule стоит прокси, не Direct; модели Antigravity грузятся; вход в Gemini пройден.
+
+## Ключевые отличия и подводные камни (Windows)
+
+- **Имена exe не угадывай — подсмотри.** Точные имена процессов Gemini/Antigravity под Windows бери из окна Proxifier → Connections или диспетчера задач («Открыть расположение файла»). `language_server.exe` обязан попасть под правило — без него «No models available».
+- **Логин Gemini идёт через `msedgewebview2.exe`** (общий рантайм WebView2) — правило строго с target hosts = гуглодомены, порты 80;443, иначе весь системный WebView-трафик уйдёт в прокси.
+- **UDP-блок — это netsh/PowerShell от администратора** (`New-NetFirewallRule ... -Protocol UDP -Program <путь>`), попроси пользователя выполнить от его имени с правами админа. Удаление/откат: `Remove-NetFirewallRule` / `Disable-NetFirewallRule`.
+- **hosts не трогай**, пока включён «Resolve hostnames through proxy». hosts — запасной вариант, если DNS через прокси по какой-то причине не завёлся.
+- Верификация — визуальная через окно Proxifier (Connections: Rule=прокси, статусы не красные) + функциональная (модели/вход). Перезапуск приложений обязателен после смены правил.
+- VPN-правило то же: VPN вкл → правила Proxifier выкл + `Disable-NetFirewallRule -DisplayName "*UDP block*"`; VPN выкл → вернуть.
+- Платность Proxifier: 31-дневный триал, дальше $39.95. Если пользователь против платного — ProxiFyre (github.com/wiresock/proxifyre): конфиг `app-config.json`, `appNames`: `antigravity`, `language_server`, `gemini`; DNS через `"dns": {"mode": "Proxy"}`. Пароль в конфиге хранится открыто — предупреди.
+- Раздел «Чего НЕ делать» из macOS-части применим и здесь, кроме пункта про `ELECTRON_RUN_AS_NODE` (на Windows `open -a` нет; но общий принцип «переменные среды агента могут протечь в запускаемые приложения» — держи в уме).
