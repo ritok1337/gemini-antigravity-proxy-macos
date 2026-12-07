@@ -1,0 +1,62 @@
+[
+  {
+    "action" : "DEFAULT",
+    "enabled" : true,
+    "includeLocalhost" : false,
+    "name" : "Antigravity IDE via proxy",
+    "processNames" : "Antigravity;Antigravity Helper;Antigravity Helper (GPU);Antigravity Helper (Renderer);Antigravity Helper (Plugin);language_server;com.google.antigravity;/Applications/Antigravity.app/*",
+    "protocol" : "TCP",
+    "targetHosts" : "*",
+    "targetPorts" : "*"
+  },
+  {
+    "action" : "BLOCK",
+    "enabled" : true,
+    "includeLocalhost" : false,
+    "name" : "Antigravity UDP block (force TCP via proxy)",
+    "processNames" : "Antigravity;Antigravity Helper;Antigravity Helper (GPU);Antigravity Helper (Renderer);Antigravity Helper (Plugin);language_server;com.google.antigravity;/Applications/Antigravity.app/*",
+    "protocol" : "UDP",
+    "targetHosts" : "*",
+    "targetPorts" : "*"
+  },
+  {
+    "action" : "DEFAULT",
+    "enabled" : true,
+    "includeLocalhost" : false,
+    "name" : "Gemini app via proxy",
+    "processNames" : "Gemini;GeminiAppLauncher;agy;com.google.GeminiMacOS;/Applications/Gemini.app/*",
+    "protocol" : "TCP",
+    "targetHosts" : "*",
+    "targetPorts" : "*"
+  },
+  {
+    "action" : "BLOCK",
+    "enabled" : true,
+    "includeLocalhost" : false,
+    "name" : "Gemini UDP block (force TCP via proxy)",
+    "processNames" : "Gemini;GeminiAppLauncher;agy;com.google.GeminiMacOS;/Applications/Gemini.app/*",
+    "protocol" : "UDP",
+    "targetHosts" : "*",
+    "targetPorts" : "*"
+  },
+  {
+    "action" : "DEFAULT",
+    "enabled" : true,
+    "includeLocalhost" : false,
+    "name" : "Gemini WebView via proxy (Google only)",
+    "processNames" : "com.apple.WebKit.Networking",
+    "protocol" : "TCP",
+    "targetHosts" : "google.com;*.google.com;googleapis.com;*.googleapis.com;gstatic.com;*.gstatic.com;googleusercontent.com;*.googleusercontent.com;*.google",
+    "targetPorts" : "80;443"
+  },
+  {
+    "action" : "BLOCK",
+    "enabled" : true,
+    "includeLocalhost" : false,
+    "name" : "Gemini WebView UDP block (force TCP)",
+    "processNames" : "com.apple.WebKit.Networking",
+    "protocol" : "UDP",
+    "targetHosts" : "*",
+    "targetPorts" : "*"
+  }
+]
