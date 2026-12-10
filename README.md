@@ -1,21 +1,73 @@
-# Gemini + Antigravity на macOS через прокси (без VPN)
+# Gemini + Antigravity через прокси (macOS и Windows, без VPN)
 
-Точечное проксирование приложений Google (Gemini.app, Antigravity IDE) на macOS
-через ProxyBridge — система ходит напрямую, VPN не нужен.
+Точечное проксирование приложений Google (**Gemini** и **Antigravity IDE**) через бесплатный **ProxyBridge** — остальная система ходит напрямую, постоянный VPN не нужен.
 
-## Файлы
+> **Важно про прокси:** нужен **статический ISP / residential прокси** (не хостинг/датацентр!). Установщик сам проверит ваш прокси и «чистоту» его IP перед настройкой.
 
-- **`Google-Gemini-Antigravity-через-прокси-инструкция.md`** — пошаговая инструкция для **macOS**: покупка правильного прокси, настройка ProxyBridge, /etc/hosts, диагностика.
-- **`Windows-Gemini-Antigravity-через-прокси-инструкция.md`** — то же самое для **Windows**: Proxifier вместо ProxyBridge, блокировка UDP через брандмауэр.
-- **`ProxyBridge-Rules.json`** — готовые 6 правил, импортируются в ProxyBridge одной кнопкой (Import).
-- **`agent-runbook-google-proxy-setup.md`** — runbook для AI-агента: дай его агенту (Kimi/Claude/др.) вместе с JSON правил, и он повторит настройку автономно.
+---
 
-## TL;DR
+## Быстрая установка в 1 команду
 
-1. Купить **статический ISP-прокси** (не хостинг!) — проверка: `curl "http://proxycheck.io/v2/<IP>?vpn=3&asn=1&risk=1"`, нужен risk ≈ 0.
-2. Добавить его в ProxyBridge → Proxy Settings, назначить Default.
-3. Import → `ProxyBridge-Rules.json` (6 правил, все включены).
-4. Прописать домены Google в `/etc/hosts` (команда в инструкции, шаг 3).
-5. Перезапустить Gemini и Antigravity.
+### macOS (13+, Intel и Apple Silicon)
 
-Проверено: декабрь 2026, Antigravity v2.38.0, Gemini.app.
+Откройте **Терминал** и вставьте одну строку:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/ritok1337/gemini-antigravity-proxy-macos/main/install.sh)
+```
+
+*(Или скачайте репозиторий и дважды кликните `macos/Установить-на-Mac.command`.)*
+
+### Windows 10 / 11
+
+Откройте **PowerShell** (поиск Windows → «PowerShell») и вставьте одну строку:
+
+```powershell
+irm https://raw.githubusercontent.com/ritok1337/gemini-antigravity-proxy-macos/main/install.ps1 | iex
+```
+
+*(Или скачайте репозиторий и дважды кликните `windows/Установить-на-Windows.bat`.)*
+
+---
+
+## Что сделает установщик
+
+1. Попросит ввести ваш прокси в любом формате (например, `IP:ПОРТ:ЛОГИН:ПАРОЛЬ`), проверит подключение и «чистоту» IP через `proxycheck.io`.
+2. Предложит на выбор два режима:
+   - **Автоматический режим с кнопкой «Вкл / Выкл» на Рабочем столе (рекомендуется)** — прокси работает в фоне и сам запускается при включении компьютера.
+   - **Режим через окно ProxyBridge (GUI)** — создаст готовый файл `Google-Proxy.pbprofile` на Рабочем столе для импорта в 1 клик.
+3. Сам скачает и установит последнюю версию **ProxyBridge** (бесплатный, с открытым кодом).
+4. Настроит правила для **Gemini**, **Antigravity** (`language_server`) и окна входа Google (**WebKit** на macOS / **WebView2** на Windows), плюс блокировку UDP (против QUIC-утечек).
+5. На macOS дополнительно пропишет свежие IP 17 доменов Google в `/etc/hosts` (с резервной копией); на Windows DNS идёт напрямую через прокси (`SendDomainToProxy`).
+
+> **На новом Mac (1 раз):** при первом запуске macOS попросит разрешить сетевое расширение ProxyBridge в *Системные настройки → Конфиденциальность и безопасность*. Установщик сам откроет нужное окно и подскажет, куда нажать.
+
+---
+
+## Как пользоваться каждый день (правило с VPN)
+
+В автоматическом режиме на Рабочем столе появится кнопка **«Google Proxy (Вкл-Выкл)»**:
+
+- **Обычный день (без VPN):** ничего делать не нужно, прокси уже работает.
+- **Нужно включить VPN:** дважды кликните **«Google Proxy (Вкл-Выкл)»** → нажмите **«Выключить (для VPN)»**, затем включайте VPN.
+- **Выключили VPN:** так же откройте кнопку на Рабочем столе → нажмите **«Включить прокси»**.
+
+### Команды в терминале (опционально)
+
+- `google-proxy status` — проверить статус и работоспособность прокси
+- `google-proxy on` / `google-proxy off` — включить / выключить
+- `google-proxy update-hosts` *(только macOS)* — обновить IP доменов Google в `/etc/hosts`
+- `google-proxy uninstall` — полностью убрать настройки, автозапуск и ярлык
+
+---
+
+## Файлы в репозитории
+
+- **`install.sh`** и **`macos/Установить-на-Mac.command`** — автоматический установщик для macOS.
+- **`install.ps1`** и **`windows/Установить-на-Windows.bat`** — автоматический установщик для Windows.
+- **`Google-Gemini-Antigravity-через-прокси-инструкция.md`** — подробная ручная инструкция для **macOS**.
+- **`Windows-Gemini-Antigravity-через-прокси-инструкция.md`** — подробная ручная инструкция для **Windows** (вариант с Proxifier / ProxiFyre).
+- **`ProxyBridge-Rules.json`** — готовые 6 правил для ручного импорта в ProxyBridge (macOS).
+- **`agent-runbook-google-proxy-setup.md`** — runbook для AI-агента.
+
+Проверено: декабрь 2026, ProxyBridge v4.3 (macOS) / v4.4 (Windows), Antigravity v2.38.0, Gemini.app.
